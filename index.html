@@ -1,18 +1,25 @@
 <!DOCTYPE html>
 <html lang="ru">
-<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding-top:40px">
-  <input id="room" value="duel123">
-  <button id="bHost" type="button">Создать</button>
-  <button id="bJoin" type="button">Войти</button>
-  <p id="st">Жду клика</p>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тест кликер</title>
+</head>
+<body style="margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:center;padding-top:60px;user-select:none">
+  <h1>Очки: <span id="score">0</span></h1>
+  <button id="btn" type="button" style="font-size:24px;padding:16px 36px;cursor:pointer;touch-action:manipulation">Клик!</button>
+  <p id="status" style="color:#0f8;margin-top:20px">Скрипт загружен</p>
+
   <script>
-    const st = document.getElementById("st");
-    const room = document.getElementById("room");
-    document.getElementById("bHost").addEventListener("click", () => {
-      st.textContent = "Клик по Создать: " + room.value;
-    });
-    document.getElementById("bJoin").addEventListener("click", () => {
-      st.textContent = "Клик по Войти: " + room.value;
+    let count = 0;
+    const scoreEl = document.getElementById("score");
+    const statusEl = document.getElementById("status");
+    const btnEl = document.getElementById("btn");
+
+    btnEl.addEventListener("click", () => {
+      count += 1;
+      scoreEl.textContent = count;
+      statusEl.textContent = "Последний клик прошёл успешно (#" + count + ")";
     });
   </script>
 </body>
