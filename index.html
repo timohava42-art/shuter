@@ -1,26 +1,92 @@
 <!DOCTYPE html>
-<html>
-<body style="margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:center">
-<p>Комната: <input id="room" value="duel123" style="width:90px">
-<button onclick="host()">Создать</button> <button onclick="join()">Войти</button></p>
-<canvas id="c" width="500" height="300" style="background:#222;display:block;margin:0 auto"></canvas>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дуэль 1v1</title>
+</head>
+<body style="margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:center;user-select:none">
+<div style="padding:10px">
+  Комната: <input id="room" value="duel123" style="width:90px;padding:4px">
+  <button id="bHost" onclick="host()" style="padding:5px 10px">Создать</button>
+  <button id="bJoin" onclick="join()" style="padding:5px 10px">Войти</button>
+  <div id="st" style="margin-top:6px;color:#0f8;font-size:14px">Нажми «Создать» или «Войти»</div>
+</div>
+<canvas id="c" width="360" height="360" style="background:#222;display:block;margin:0 auto;touch-action:none"></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const c=document.getElementById("c"),x=c.getContext("2d"),k={};
-onkeydown=e=>k[e.key.toLowerCase()]=1; onkeyup=e=>k[e.key.toLowerCase()]=0;
-let peer,conn,isHost=false,p1={x:100,y:150},p2={x:400,y:150};
-function bind(cn){conn=cn;conn.on("data",d=>{if(isHost){p2.x=d.x;p2.y=d.y}else{p1.x=d.p1.x;p1.y=d.p1.y;p2.x=d.p2.x;p2.y=d.p2.y}})}
-function host(){isHost=true;peer=new Peer("nd-"+room.value);peer.on("open",()=>alert("Ждём второго"));peer.on("connection",bind)}
-function join(){isHost=false;peer=new Peer();peer.on("open",()=>{const cn=peer.connect("nd-"+room.value);cn.on("open",()=>bind(cn))})}
-setInterval(()=>{
-  let me=isHost?p1:p2;
-  if(k.wk.arrowup)me.y-=4;if(k.sk.arrowdown)me.y+=4;if(k.ak.arrowleft)me.x-=4;if(k.dk.arrowright)me.x+=4;
-  me.x=Math.max(12,Math.min(488,me.x));me.y=Math.max(12,Math.min(288,me.y));
-  if(conn&&conn.open)conn.send(isHost?{p1,p2}:{x:p2.x,y:p2.y});
-  x.clearRect(0,0,500,300);
-  x.fillStyle="#4af";x.fillRect(p1.x-12,p1.y-12,24,24);
-  x.fillStyle="#f55";x.fillRect(p2.x-12,p2.y-12,24,24);
-},16);
+const c = document.getElementById("c"), x = c.getContext("2d");
+const st = document.getElementById("st"), room = document.getElementById("room");
+const k = {};
+onkeydown = e => k[e.key.toLowerCase()] = 1;
+onkeyup = e => k[e.key.toLowerCase()] = 0;
+
+let peer, conn, isHost = false, p1 = {x: 80, y: 180}, p2 = {x: 280, y: 180};
+
+function setStatus(t, col = "#0f8") { st.textContent = t; st.style.color = col; }
+
+function bind(cn) {
+  conn = cn;
+  setStatus("Подключено! Можно играть", "#0f8");
+  conn.on("data", d => {
+    if (isHost) { p2.x = d.x; p2.y = d.y; }
+    else { p1.x = d.p1.x; p1.y = d.p1.y; p2.x = d.p2.x; p2.y = d.p2.y; }
+  });
+  conn.on("close", () => setStatus("Второй игрок отключился", "#f55"));
+}
+
+function host() {
+  const id = "nd-" + room.value.trim();
+  if (!room.value.trim()) return setStatus("Введи название комнаты", "#fa0");
+  isHost = true;
+  if (peer) peer.destroy();
+  setStatus("Создание комнаты...", "#fa0");
+  peer = new Peer(id);
+  peer.on("open", () => setStatus("Комната создана! Ждём второго игрока...", "#4af"));
+  peer.on("connection", bind);
+  peer.on("error", e => setStatus("Ошибка: " + e.type, "#f55"));
+}
+
+function join() {
+  const id = "nd-" + room.value.trim();
+  if (!room.value.trim()) return setStatus("Введи название комнаты", "#fa0");
+  isHost = false;
+  if (peer) peer.destroy();
+  setStatus("Подключение к " + room.value + "...", "#fa0");
+  peer = new Peer();
+  peer.on("open", () => {
+    const cn = peer.connect(id, {reliable: false});
+    cn.on("open", () => bind(cn));
+    cn.on("error", e => setStatus("Ошибка канала: " + e, "#f55"));
+  });
+  peer.on("error", e => setStatus("Ошибка: " + e.type, "#f55"));
+}
+
+// Управление пальцем или мышкой на поле
+function movePtr(e) {
+  const r = c.getBoundingClientRect();
+  const me = isHost ? p1 : p2;
+  me.x = Math.max(12, Math.min(348, (e.clientX - r.left) * (c.width / r.width)));
+  me.y = Math.max(12, Math.min(348, (e.clientY - r.top) * (c.height / r.height)));
+}
+let drag = false;
+c.onpointerdown = e => { drag = true; movePtr(e); };
+c.onpointermove = e => { if (drag) movePtr(e); };
+onpointerup = () => drag = false;
+
+setInterval(() => {
+  const me = isHost ? p1 : p2;
+  if (k.w || k.arrowup) me.y -= 4;
+  if (k.s || k.arrowdown) me.y += 4;
+  if (k.a || k.arrowleft) me.x -= 4;
+  if (k.d || k.arrowright) me.x += 4;
+  me.x = Math.max(12, Math.min(348, me.x));
+  me.y = Math.max(12, Math.min(348, me.y));
+  if (conn && conn.open) conn.send(isHost ? {p1, p2} : {x: p2.x, y: p2.y});
+  x.clearRect(0, 0, 360, 360);
+  x.fillStyle = "#4af"; x.fillRect(p1.x - 12, p1.y - 12, 24, 24);
+  x.fillStyle = "#f55"; x.fillRect(p2.x - 12, p2.y - 12, 24, 24);
+}, 30);
 </script>
 </body>
 </html>
