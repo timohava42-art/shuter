@@ -1,0 +1,97 @@
+resetPositions();
+                send({ type: 'sync', hp1: 100, hp2: 100, s1: state.score1, s2: state.score2, reset: true });
+              }, 1600);
+            } else {
+              send({ type: 'sync', hp1: state.p1.hp, hp2: state.p2.hp, s1: state.score1, s2: state.score2, reset: false });
+            }
+          }
+        }
+      }
+
+      // Искры
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+    }
+
+    function drawFighter(p) {
+      // Пушка (направление прицела)
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = '#dfe6ff';
+      ctx.fillRect(6, -4, 18, 8);
+      ctx.restore();
+
+      // Корпус
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Полоска HP
+      const bw = 34, bh = 5;
+      ctx.fillStyle = '#1b2038';
+      ctx.fillRect(p.x - bw / 2, p.y - p.r - 12, bw, bh);
+      ctx.fillStyle = p.hp > 40 ? '#5ce1e6' : '#ff4f8b';
+      ctx.fillRect(p.x - bw / 2, p.y - p.r - 12, bw * (p.hp / 100), bh);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Лёгкая сетка арены
+      ctx.strokeStyle = 'rgba(43, 53, 92, 0.35)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 35) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 35) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // Укрытия
+      for (const w of walls) {
+        ctx.fillStyle = '#1d2440';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = '#4e5d94';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+      }
+
+      drawFighter(state.p1);
+      drawFighter(state.p2);
+
+      // Пули
+      for (const b of state.bullets) {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Искры
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / 26);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function loop() {
+      if (!isConnected) return;
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
